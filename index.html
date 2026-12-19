@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Last Light – When the World Forgot the Sun</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="game-wrapper">
+        <div id="game-container">
+            <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+            <!-- Loading Screen -->
+            <div id="screen-loading" class="ui-screen active">
+                <div class="loading-content">
+                    <div class="lantern-emblem-loader"></div>
+                    <h1 class="game-logo-text">THE LAST LIGHT</h1>
+                    <p class="tagline">When the world forgot the sun.</p>
+                    <div class="loading-bar-track">
+                        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+                    </div>
+                    <p id="loading-status" class="loading-status">Kindling the Solheart...</p>
+                </div>
+            </div>
+
+            <!-- In-Game HUD -->
+            <div id="hud-layer" class="hidden">
+                <div class="hud-top-left">
+                    <div class="hud-portrait-frame">
+                        <canvas id="hud-portrait-canvas" width="56" height="56"></canvas>
+                        <span id="hud-level-badge" class="hud-level-badge">Lv.1</span>
+                    </div>
+                    <div class="hud-bars">
+                        <div class="hud-bar-row">
+                            <span class="hud-bar-label">HP</span>
+                            <div class="hud-bar-track health-track">
+                                <div id="hud-health-fill" class="hud-bar-fill health-fill"></div>
+                                <span id="hud-health-text" class="hud-bar-value">100 / 100</span>
+                            </div>
+                        </div>
+                        <div class="hud-bar-row">
+                            <span class="hud-bar-label">SOL</span>
+                            <div class="hud-bar-track lantern-track">
+                                <div id="hud-lantern-fill" class="hud-bar-fill lantern-fill"></div>
+                                <span id="hud-lantern-text" class="hud-bar-value">100 / 100</span>
+                            </div>
+                        </div>
+                        <div class="hud-status-strip">
+                            <span id="hud-weapon-tier" class="hud-pill">Solbringer: Dormant</span>
+                            <span id="hud-ability-ready" class="hud-pill ability-pill">Pulse Ready</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-top-center">
+                    <div id="hud-world-title" class="hud-world-title">World 1 – The Forgotten Woods</div>
+                    <div id="hud-area-title" class="hud-area-title">The Silent Entrance</div>
+                </div>
+
+                <div class="hud-top-right">
+                    <div class="hud-stat-box">
+                        <span class="hud-stat-label">LIGHT SHARDS</span>
+                        <span id="hud-shards" class="hud-stat-val">0</span>
+                    </div>
+                    <div class="hud-stat-box">
+                        <span class="hud-stat-label">SCORE</span>
+                        <span id="hud-score" class="hud-stat-val">0</span>
+                    </div>
+                    <button id="btn-hud-upgrades" class="hud-icon-btn" title="Upgrades &amp; Skills (U)">UPG</button>
+                    <button id="btn-hud-pause" class="hud-icon-btn" title="Pause (Esc)">II</button>
+                </div>
+
+                <!-- Boss Health Bar -->
+                <div id="hud-boss-container" class="hud-boss-container hidden">
+                    <div id="hud-boss-name" class="hud-boss-name">THE HOLLOW GUARDIAN</div>
+                    <div id="hud-boss-phase" class="hud-boss-phase">Corrupted Protector of the Woods</div>
+                    <div class="hud-boss-track">
+                        <div id="hud-boss-fill" class="hud-boss-fill"></div>
+                    </div>
+                </div>
+
+                <!-- Floating Prompt / Interaction Hint -->
+                <div id="hud-interact-prompt" class="hud-interact-prompt hidden">
+                    Press <span class="key-cap">E</span> to Inspect
+                </div>
+
+                <!-- Dialogue & Story Box -->
+                <div id="dialogue-box" class="dialogue-box hidden">
+                    <div class="dialogue-header">
+                        <span id="dialogue-speaker" class="dialogue-speaker">Aren</span>
+                        <span id="dialogue-tag" class="dialogue-tag">MEMORY</span>
+                    </div>
+                    <p id="dialogue-text" class="dialogue-text"></p>
+                    <div class="dialogue-footer">
+                        <span class="dialogue-hint">Press Space / E or Click to continue</span>
+                    </div>
+                </div>
+
+                <!-- Toast Notification -->
+                <div id="hud-toast" class="hud-toast hidden"></div>
+            </div>
+
+            <!-- Main Menu -->
+            <div id="screen-menu" class="ui-screen hidden">
+                <div class="menu-backdrop"></div>
+                <div class="menu-panel">
+                    <div class="menu-brand">
+                        <div class="menu-subtitle">CHRONICLES OF THE ETERNAL FLAME</div>
+                        <h1 class="game-logo-text">THE LAST LIGHT</h1>
+                        <p class="tagline">When the world forgot the sun.</p>
+                    </div>
+                    <div class="menu-user-bar">
+                        <span id="menu-account-status">Playing as Guest (Local Save)</span>
+                        <button id="btn-menu-auth" class="btn-link">Sign In / Register</button>
+                    </div>
+                    <nav class="menu-nav">
+                        <button id="btn-new-game" class="btn-primary">New Game</button>
+                        <button id="btn-continue" class="btn-secondary" disabled>Continue</button>
+                        <button id="btn-world-select" class="btn-secondary">World Selection</button>
+                        <button id="btn-leaderboard" class="btn-secondary">Online Leaderboard</button>
+                        <button id="btn-achievements" class="btn-secondary">Achievements</button>
+                        <button id="btn-settings" class="btn-secondary">Settings</button>
+                        <button id="btn-credits" class="btn-secondary">Credits</button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- World Selection Screen -->
+            <div id="screen-worlds" class="ui-screen modal-screen hidden">
+                <div class="modal-card wide-card">
+                    <div class="modal-header">
+                        <h2>WORLD SELECTION</h2>
+                        <button class="btn-close-modal" data-close="screen-worlds">&times;</button>
+                    </div>
+                    <div id="world-select-grid" class="world-select-grid"></div>
+                </div>
+            </div>
+
+            <!-- Pause Menu -->
+            <div id="screen-pause" class="ui-screen modal-screen hidden">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2>PAUSED</h2>
+                    </div>
+                    <div class="modal-actions-col">
+                        <button id="btn-resume" class="btn-primary">Resume</button>
+                        <button id="btn-restart-checkpoint" class="btn-secondary">Restart Checkpoint</button>
+                        <button id="btn-pause-upgrades" class="btn-secondary">Character &amp; Solbringer Upgrades</button>
+                        <button id="btn-pause-controls" class="btn-secondary">Controls</button>
+                        <button id="btn-pause-settings" class="btn-secondary">Settings</button>
+                        <button id="btn-pause-menu" class="btn-danger">Main Menu</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progression & Weapon Upgrade Screen -->
+            <div id="screen-upgrades" class="ui-screen modal-screen hidden">
+                <div class="modal-card wide-card">
+                    <div class="modal-header">
+                        <h2>SOLBRINGER &amp; SOLHEART</h2>
+                        <button class="btn-close-modal" data-close="screen-upgrades">&times;</button>
+                    </div>
+                    <div class="upgrade-summary-bar">
+                        <span>Light Shards Available: <strong id="upg-shards-count">0</strong></span>
+                        <span>Level: <strong id="upg-player-level">1</strong> (XP: <span id="upg-player-xp">0</span>)</span>
+                    </div>
+                    <div id="upgrade-cards-container" class="upgrade-grid"></div>
+                </div>
+            </div>
+
+            <!-- Settings Screen -->
+            <div id="screen-settings" class="ui-screen modal-screen hidden">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2>SETTINGS</h2>
+                        <button class="btn-close-modal" data-close="screen-settings">&times;</button>
+                    </div>
+                    <div class="settings-form">
+                        <label class="setting-row">
+                            <span>Master Volume</span>
+                            <input type="range" id="set-master-vol" min="0" max="100" value="75">
+                        </label>
+                        <label class="setting-row">
+                            <span>Music Volume</span>
+                            <input type="range" id="set-music-vol" min="0" max="100" value="65">
+                        </label>
+                        <label class="setting-row">
+                            <span>SFX Volume</span>
+                            <input type="range" id="set-sfx-vol" min="0" max="100" value="85">
+                        </label>
+                        <label class="setting-row">
+                            <span>Mute All Audio</span>
+                            <input type="checkbox" id="set-mute">
+                        </label>
+                        <label class="setting-row">
+                            <span>Touch Controls (Mobile)</span>
+                            <select id="set-touch-mode">
+                                <option value="auto">Auto Detect</option>
+                                <option value="on">Always Show</option>
+                                <option value="off">Hidden</option>
+                            </select>
+                        </label>
+                        <button id="btn-fullscreen" class="btn-secondary">Toggle Fullscreen</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Screen -->
+            <div id="screen-controls" class="ui-screen modal-screen hidden">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2>CONTROLS</h2>
+                        <button class="btn-close-modal" data-close="screen-controls">&times;</button>
+                    </div>
+                    <div class="controls-list">
+                        <div class="control-item"><span>Move Left / Right</span><kbd>A / D</kbd> or <kbd>Arrows</kbd></div>
+                        <div class="control-item"><span>Jump (Hold for higher)</span><kbd>W</kbd> / <kbd>Space</kbd></div>
+                        <div class="control-item"><span>Solbringer Slash / Combo</span><kbd>J</kbd> or <kbd>Z</kbd></div>
+                        <div class="control-item"><span>Upward / Charged Slash</span><kbd>W+J</kbd> / <kbd>Hold J</kbd></div>
+                        <div class="control-item"><span>Dash / Light Dash</span><kbd>Shift</kbd> or <kbd>L</kbd></div>
+                        <div class="control-item"><span>Toggle Solheart Lantern</span><kbd>Q</kbd></div>
+                        <div class="control-item"><span>Light Pulse (Reveal &amp; Stun)</span><kbd>F</kbd></div>
+                        <div class="control-item"><span>Special Ability (Shield/Wave/Sunrise)</span><kbd>K</kbd> or <kbd>X</kbd></div>
+                        <div class="control-item"><span>Interact / Read Inscription</span><kbd>E</kbd></div>
+                        <div class="control-item"><span>Upgrades / Pause</span><kbd>U</kbd> / <kbd>Esc</kbd></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auth Modal -->
+            <div id="screen-auth" class="ui-screen modal-screen hidden">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2 id="auth-modal-title">SIGN IN TO THE SANCTUARY</h2>
+                        <button class="btn-close-modal" data-close="screen-auth">&times;</button>
+                    </div>
+                    <div class="auth-tabs">
+                        <button id="tab-login" class="auth-tab active">Login</button>
+                        <button id="tab-register" class="auth-tab">Register</button>
+                    </div>
+                    <form id="auth-form" class="auth-form">
+                        <input type="text" id="auth-username" placeholder="Explorer Name (3-20 chars)" required minlength="3" maxlength="20">
+                        <input type="email" id="auth-email" placeholder="Email Address" class="hidden">
+                        <input type="password" id="auth-password" placeholder="Password (min 6 chars)" required minlength="6">
+                        <p id="auth-error" class="form-error hidden"></p>
+                        <button type="submit" id="auth-submit-btn" class="btn-primary">Login</button>
+                    </form>
+                    <div id="auth-logged-in-panel" class="hidden">
+                        <p>Signed in as <strong id="auth-current-user"></strong></p>
+                        <button id="btn-logout" class="btn-danger">Sign Out</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leaderboard Screen -->
+            <div id="screen-leaderboard" class="ui-screen modal-screen hidden">
+                <div class="modal-card wide-card">
+                    <div class="modal-header">
+                        <h2>ONLINE LEADERBOARD</h2>
+                        <button class="btn-close-modal" data-close="screen-leaderboard">&times;</button>
+                    </div>
+                    <div id="leaderboard-personal" class="leaderboard-personal"></div>
+                    <div class="table-scroll">
+                        <table class="leaderboard-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Explorer</th>
+                                    <th>Score</th>
+                                    <th>Worlds</th>
+                                    <th>Shards</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-body">
+                                <tr><td colspan="6">Loading records...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements Screen -->
+            <div id="screen-achievements" class="ui-screen modal-screen hidden">
+                <div class="modal-card wide-card">
+                    <div class="modal-header">
+                        <h2>ACHIEVEMENTS</h2>
+                        <button class="btn-close-modal" data-close="screen-achievements">&times;</button>
+                    </div>
+                    <div id="achievements-grid" class="achievements-grid"></div>
+                </div>
+            </div>
+
+            <!-- Credits Screen -->
+            <div id="screen-credits" class="ui-screen modal-screen hidden">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2>CREDITS</h2>
+                        <button class="btn-close-modal" data-close="screen-credits">&times;</button>
+                    </div>
+                    <div class="credits-body">
+                        <h3>THE LAST LIGHT</h3>
+                        <p>A 2D Dark-Fantasy Adventure Platformer</p>
+                        <p>Built with HTML5 Canvas, Modular Vanilla ES6+, Web Audio API, PHP 8 PDO &amp; MySQL.</p>
+                        <p class="credits-quote">"Even a single spark remembers the dawn."</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Level Complete / Game Over / Victory Overlays -->
+            <div id="screen-level-complete" class="ui-screen modal-screen hidden">
+                <div class="modal-card">
+                    <h2 id="complete-title" class="gold-title">WORLD RESTORED</h2>
+                    <p id="complete-subtitle" class="modal-subtitle"></p>
+                    <div id="complete-stats" class="complete-stats"></div>
+                    <div class="modal-actions-row">
+                        <button id="btn-next-world" class="btn-primary">Continue Journey</button>
+                        <button id="btn-complete-menu" class="btn-secondary">Main Menu</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="screen-gameover" class="ui-screen modal-screen hidden">
+                <div class="modal-card">
+                    <h2 class="crimson-title">THE FLAME FADED</h2>
+                    <p class="modal-subtitle">Darkness claimed Aren, yet the Solheart remembers your last sanctuary.</p>
+                    <div class="modal-actions-row">
+                        <button id="btn-respawn" class="btn-primary">Respawn at Checkpoint</button>
+                        <button id="btn-gameover-menu" class="btn-secondary">Main Menu</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ending Choice Modal (World 5) -->
+            <div id="screen-ending-choice" class="ui-screen modal-screen hidden">
+                <div class="modal-card wide-card">
+                    <h2 class="gold-title">THE HEART OF THE ETERNAL FLAME</h2>
+                    <p class="modal-subtitle">The Abyss Lord has fallen. The final spark of the Eternal Flame awaits your decree.</p>
+                    <div class="ending-choices">
+                        <button id="btn-ending-dawn" class="ending-choice-btn">
+                            <strong>REKINDLE THE DAWN</strong>
+                            <span>Sacrifice the Solheart's vessel to return the sun to all five kingdoms.</span>
+                        </button>
+                        <button id="btn-ending-guardian" class="ending-choice-btn">
+                            <strong>BEAR THE ETERNAL WATCH</strong>
+                            <span>Merge with Solbringer and become the immortal Guardian of the Flame.</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Touch Controls -->
+            <div id="mobile-controls" class="mobile-controls hidden">
+                <div class="touch-dpad">
+                    <button id="touch-left" class="touch-btn">&larr;</button>
+                    <button id="touch-right" class="touch-btn">&rarr;</button>
+                </div>
+                <div class="touch-actions">
+                    <button id="touch-lantern" class="touch-btn touch-gold">SOL</button>
+                    <button id="touch-pulse" class="touch-btn touch-gold">PULSE</button>
+                    <button id="touch-dash" class="touch-btn">DASH</button>
+                    <button id="touch-special" class="touch-btn touch-crimson">ART</button>
+                    <button id="touch-attack" class="touch-btn touch-primary">ATK</button>
+                    <button id="touch-jump" class="touch-btn touch-primary">JUMP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
